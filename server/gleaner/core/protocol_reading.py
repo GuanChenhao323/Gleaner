@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
+from collections import deque
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -75,8 +77,23 @@ class BoundSession:
 
 
 class ProtocolReading:
-    def __init__(self, reading: ReadingSourceService) -> None:
+    def __init__(
+        self,
+        reading: ReadingSourceService,
+        *,
+        concurrency: int = 8,
+        per_origin_concurrency: int = 4,
+    ) -> None:
+        if (
+            type(concurrency) is not int
+            or concurrency < 1
+            or type(per_origin_concurrency) is not int
+            or per_origin_concurrency < 1
+        ):
+            raise ValueError("invalid page check concurrency")
         self.reading = reading
+        self.concurrency = concurrency
+        self.per_origin_concurrency = per_origin_concurrency
         self.sessions: dict[int, BoundSession] = {}
         self._lock = asyncio.Lock()
 
@@ -104,8 +121,36 @@ class ProtocolReading:
         if self._lock.locked():
             return
         async with self._lock:
-            for bound in tuple(self.sessions.values()):
-                await self.check(bound)
+            pending = deque(self.sessions.values())
+            active: dict[asyncio.Task[None], str] = {}
+
+            async def check_one(bound: BoundSession) -> None:
+                try:
+                    await self.check(bound)
+                except Exception:
+                    # Never log credentials, URLs or authenticated response bodies.
+                    logging.getLogger(__name__).error("local page check failed")
+
+            # Reserve origin capacity before global capacity so a busy site cannot
+            # fill every slot with requests waiting for that site's transport gate.
+            # Network waits stay outside the lease/result database transactions.
+            # Cancellation joins every check before the host closes its transports.
+            async with asyncio.TaskGroup() as group:
+                while pending or active:
+                    for _ in range(len(pending)):
+                        bound = pending.popleft()
+                        origin = bound.monitor.policy.origin
+                        if len(active) >= self.concurrency or (
+                            sum(site == origin for site in active.values())
+                            >= self.per_origin_concurrency
+                        ):
+                            pending.append(bound)
+                            continue
+                        active[group.create_task(check_one(bound))] = origin
+                    if active:
+                        done, _ = await asyncio.wait(active, return_when=asyncio.FIRST_COMPLETED)
+                        for task in done:
+                            del active[task]
 
     async def check(self, bound: BoundSession) -> None:
         service = self.reading

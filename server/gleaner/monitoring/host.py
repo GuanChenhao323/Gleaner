@@ -64,7 +64,9 @@ class LocalPageHost:
         transport = create_page_transport(
             policy,
             auth,
-            pacing=self.pacing.setdefault(policy.origin, OriginPacing()),
+            pacing=self.pacing.setdefault(
+                policy.origin, OriginPacing(self.reading.protocol.per_origin_concurrency)
+            ),
             get_not_before=lambda: self.store.meta("not-before:" + policy.origin, 0),
             set_not_before=lambda value: self.store.put_meta("not-before:" + policy.origin, value),
         )

@@ -1,18 +1,22 @@
 """The normal browser lease and authenticated page check share one saved Moodle item."""
 
+import asyncio
 import hashlib
 import json
 import uuid
+from dataclasses import replace
 
+import httpx
 import pytest
 import test_reading_sources as reading_tests
-from monitoring_helpers import cookie
+from monitoring_helpers import Stream, cookie
 from test_browser_capture import batch
 from test_monitoring_moodle import page
 from test_resident_monitoring import resident
 
 from gleaner.monitoring.host import LocalPageHost
 from gleaner.monitoring.models import SafeResponse
+from gleaner.monitoring.transport import HTTPXTransport
 from gleaner.net.http import Headers, Request
 
 setup = reading_tests.setup
@@ -20,35 +24,46 @@ setup = reading_tests.setup
 URL = "https://moodle.must.edu.mo/mod/assign/view.php?id=7"
 
 
-async def source_fixture(setup, *, account="account-a", device="device-a"):
+async def source_fixture(
+    setup, *, account="account-a", device="device-a", number=7, session_id=None
+):
     reading, _, native, db = setup
-    req = batch("scope", ("assignment:7",))
+    url = URL.replace("id=7", f"id={number}")
+    req = batch(f"scope-{number}", (f"assignment:{number}",))
     req["device_id"] = device
     req["binding"].update(
         adapter="moodle", origin="https://moodle.must.edu.mo", account_key=account
     )
     target = req["targets"][0]
-    target["locator"].update(url=URL, frame_url=URL)
+    target["locator"].update(url=url, frame_url=url)
     target.update(supported=False, enabled=False)
     target["recipe"].pop("selector")
-    target["recipe"].update(adapter="moodle", version=2, strategy="snapshot", url=URL)
+    target["recipe"].update(adapter="moodle", version=2, strategy="snapshot", url=url)
     target["raw"] = {
-        "title": "Lab 7",
+        "title": f"Lab {number}",
         "text": "Original",
         "fields": {"course": "", "subtype": "moodle_assignment"},
     }
     req["reading"] = {
         "version": 1,
-        "url": URL,
-        "query": "lab 7",
+        "url": url,
+        "query": f"lab {number}",
         "source": "moodle",
         "match_scope": "content",
-        "intent": {"version": 2, "query": "lab 7", "kind": "auto", "target": "lab 7", "fields": []},
+        "intent": {
+            "version": 2,
+            "query": f"lab {number}",
+            "kind": "auto",
+            "target": f"lab {number}",
+            "fields": [],
+        },
         "view": {},
         "choice": "",
         "binding": req["binding"],
         "resident": resident(),
     }
+    if session_id:
+        req["reading"]["resident"]["session_id"] = session_id
     receipt = await native.capture(1, req)
     sid = receipt["reading_source_id"]
     job = (await reading.claim(1, {"device_id": req["device_id"]}))["job"]
@@ -196,3 +211,107 @@ async def test_restart_restores_task_and_rate_budget_without_reactivating_revoke
         assert not restored.proof and not restored.available(row)
     finally:
         await second.close()
+
+
+@pytest.mark.parametrize("change", ["none", "revoke", "pause"])
+async def test_host_loop_checks_same_site_pages_while_one_response_waits(setup, tmp_path, change):
+    reading, _, _, db = setup
+    host = LocalPageHost(reading, tmp_path, 0, "a" * 32)
+    waiting, release, healthy = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    starts, fixtures = [], []
+    session_id = str(uuid.uuid4())
+
+    async def resolver(hostname, port):
+        return ["1.1.1.1"]
+
+    async def send(request):
+        await request.extensions["trace"]("http11.send_request_headers.started", {})
+        await request.extensions["trace"]("http11.send_request_headers.complete", {})
+        if request.url.path == "/robots.txt":
+            return httpx.Response(
+                200,
+                headers={"Content-Type": "text/plain"},
+                stream=Stream(b"User-agent: *\nAllow: /\n"),
+            )
+        number = int(request.url.params["id"])
+        starts.append(asyncio.get_running_loop().time())
+        if number == 7:
+            waiting.set()
+            await release.wait()
+        else:
+            healthy.set()
+        body = page(title=f"Lab {number}", text="Updated").replace(
+            b"cmid-7", f"cmid-{number}".encode()
+        )
+        return httpx.Response(200, headers={"Content-Type": "text/html"}, stream=Stream(body))
+
+    try:
+        for number in (7, 8):
+            row, iid, pid = await source_fixture(setup, number=number, session_id=session_id)
+            await db.execute("UPDATE reading_sources SET next_at=2000000000 WHERE id=?", row["id"])
+            proof = hashlib.sha256(f"{host.epoch}|{row['id']}|moodle|42".encode()).hexdigest()
+            bound = host.build(row, proof)
+            monitor = bound.monitor
+            monitor.auth.import_cookies(
+                bound.task.auth_context_id,
+                [cookie()],
+                backend_epoch=host.epoch,
+                expected_revision=0,
+                request_id=str(uuid.uuid4()),
+            )
+            old = monitor.transport
+            # Accelerate the registered two-second gap without removing pacing.
+            assert old.policy.host_gap_s == 2
+            monitor.transport = HTTPXTransport(
+                replace(old.policy, host_gap_s=0.02),
+                monitor.auth,
+                pacing=old.pacing,
+                resolver=resolver,
+                engine=httpx.MockTransport(send),
+            )
+            await old.close()
+            fixtures.append((row, iid, pid, bound))
+        assert fixtures[0][3].monitor.transport.pacing is fixtures[1][3].monitor.transport.pacing
+        await reading.heartbeat(
+            1, {"device_id": "device-a", "pages": {f[2]: "absent" for f in fixtures}}
+        )
+        await db.execute("UPDATE reading_sources SET next_at=0")
+        for row, _, _, bound in fixtures:
+            current = await reading.own(1, row["id"])
+            assert current["revision"] == bound.revision, current
+            assert reading.due(current, 2000000000), current
+            assert await reading.protocol.eligible(current, 0), current
+        # Exercise the actual host loop, not the experiment's SiteScheduler.
+        host.worker = asyncio.create_task(host.run())
+        await asyncio.wait_for(waiting.wait(), 2)
+        await asyncio.wait_for(healthy.wait(), 2)
+        for _ in range(200):
+            if fixtures[1][3].active is None:
+                break
+            await asyncio.sleep(0.01)
+        assert fixtures[1][3].active is None
+        assert await db.fetchval("SELECT body FROM items WHERE id=?", fixtures[1][1]) == "Updated"
+        first = fixtures[0][3]
+        assert first.active is not None
+        if change == "revoke":
+            ctx = first.monitor.auth.context(first.task.auth_context_id)
+            await first.monitor.auth.revoke(ctx.auth_id, ctx.revision)
+        elif change == "pause":
+            first.monitor.pause()
+        # A second tick must not start duplicate requests while the first is active.
+        await reading.protocol.tick()
+        assert len(starts) == 2 and starts[1] - starts[0] >= 0.02
+        release.set()
+        for _ in range(200):
+            if all(bound.active is None for _, _, _, bound in fixtures):
+                break
+            await asyncio.sleep(0.01)
+        assert all(bound.active is None for _, _, _, bound in fixtures)
+        for index, (_row, iid, _, bound) in enumerate(fixtures):
+            expected = "Original" if index == 0 and change != "none" else "Updated"
+            assert await db.fetchval("SELECT body FROM items WHERE id=?", iid) == expected
+            assert bound.monitor.pending is None
+        assert await db.fetchval("SELECT COUNT(*) FROM reading_jobs") == 4
+    finally:
+        release.set()
+        await host.close()
