@@ -427,6 +427,7 @@ async def test_http_saved_source_verify_result_feed_and_strict_errors(stack):  #
             )
         ).status == 422
 
+
 def test_moodle_countdown_ignores_elapsed_time_across_reader_versions():
     def snapshot(hours, legacy, due="31 December", body="Finish within 2 hours"):
         remaining = f"41 days {hours} hours"

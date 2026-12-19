@@ -518,9 +518,15 @@ async def test_moodle_link_enriched_with_due_and_status_without_duplicate(servic
     iid = (await svc.capture(1, req))["results"][0]["item_id"]
     req["request_id"] = "detail"
     due = "Thursday, 31 December 2026, 12:00 AM"
-    target["raw"] = {"title": "Lab11", "text": "提交状态：No attempt", "fields": {
-        "subtype": "moodle_assignment", "due_text": due, "submission_status": "No attempt",
-    }}
+    target["raw"] = {
+        "title": "Lab11",
+        "text": "提交状态：No attempt",
+        "fields": {
+            "subtype": "moodle_assignment",
+            "due_text": due,
+            "submission_status": "No attempt",
+        },
+    }
     assert (await svc.capture(1, req))["results"][0]["item_id"] == iid
     req["request_id"] = "list-again"
     target["raw"] = link

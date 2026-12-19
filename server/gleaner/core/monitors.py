@@ -144,8 +144,8 @@ def assignment_content(raw: dict[str, Any]) -> dict[str, Any]:
         prefix.append(f"剩余时间：{remaining}")
     text = raw["text"]
     lines = text.split("\n")
-    if (due or remaining) and lines[:len(prefix)] == prefix:
-        text = "\n".join(statuses + lines[len(prefix):]) or raw["title"]
+    if (due or remaining) and lines[: len(prefix)] == prefix:
+        text = "\n".join(statuses + lines[len(prefix) :]) or raw["title"]
     return {**raw, "text": text, "fields": stable_fields}
 
 
@@ -412,8 +412,11 @@ class BrowserMonitorService:
                     monitor = await self.own(uid, monitor["id"])
                 raw = t["raw"]
                 previous = loads(monitor["last_raw"], {})
-                if (raw["fields"].get("subtype") == "assignment_link" and monitor["item_id"]
-                        and previous.get("fields", {}).get("subtype") != "assignment_link"):
+                if (
+                    raw["fields"].get("subtype") == "assignment_link"
+                    and monitor["item_id"]
+                    and previous.get("fields", {}).get("subtype") != "assignment_link"
+                ):
                     raw = previous
                 counts = await self.ingest(monitor, raw)
                 iid = await self.db.fetchval(

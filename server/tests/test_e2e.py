@@ -129,7 +129,7 @@ async def test_full_demo_path(stack):
             return f if len(f["items"]) >= 7 else None
 
         feed = await until(feed_ready, 20)
-        lab1 = next(i for i in feed["items"] if i["title"].startswith("实验一"))
+        lab1 = next(i for i in feed["items"] if i["url"].endswith("/mod/assign/view.php?id=1001"))
         assert lab1["deadline_at"] and lab1["source"]["last_success_at"] and lab1["attachments"]
         assert lab1["priority"] in ("normal", "urgent")
 
@@ -266,16 +266,14 @@ async def test_notices_rss_teachers_and_preview(stack):
             return f if len(f["items"]) >= 4 else None
 
         f = await until(notices, 20)
-        contest = next(i for i in f["items"] if "创新创业" in i["raw_title"])
-        assert contest["deadline_at"]  # “报名截止时间为11月15日23:59”
-        assert "通知" not in contest["title"]  # 精简标题
-        assert contest["facts"]["majors"]
+        contest = next(i for i in f["items"] if i["url"].endswith("/news/2.html"))
+        assert contest["deadline_at"]  # Deadline Nov 15 23:59
 
         # 现场发布通知 → 一个检查周期内出现
         admin(
             stack["moodle"],
             "notices",
-            {"title": "关于明天停课的通知", "body": "因故明天停课，补课时间另行通知。"},
+            {"title": "关于明天停课的通知", "body": "计算机专业明天停课，补课时间另行通知。"},
         )
         srcs = (await c.get(gw + "/api/sources", headers=auth)).json()["sources"]
         news = next(s for s in srcs if s["template"] == "college_news")
@@ -283,9 +281,11 @@ async def test_notices_rss_teachers_and_preview(stack):
 
         async def new_notice():
             f = (await c.get(gw + "/api/feed?kind=notice", headers=auth)).json()
-            return any("停课" in i["title"] for i in f["items"])
+            return next((i for i in f["items"] if "停课" in i["title"]), None)
 
-        await until(new_notice, 20)
+        notice = await until(new_notice, 20)
+        assert notice["title"] == "明天停课"
+        assert "计算机专业" in notice["facts"]["majors"]
         # 第二次检查应命中条件请求（304）
         srcs = (await c.get(gw + "/api/sources", headers=auth)).json()["sources"]
         assert any((s.get("saved_ratio") or 0) > 0 for s in srcs)
@@ -359,7 +359,7 @@ async def test_mail_merge_and_send(stack, monkeypatch):
                 return f["items"] if len(f["items"]) >= 7 else None
 
             items = await until(assignments, 20)
-            lab2 = next(i for i in items if i["title"].startswith("实验二"))
+            lab2 = next(i for i in items if i["url"].endswith("/mod/assign/view.php?id=1002"))
 
             r = await c.post(
                 gw + "/api/sources",

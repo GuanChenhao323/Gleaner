@@ -177,5 +177,8 @@ def semantic_snapshot(snapshot: dict[str, Any], generic: bool) -> list[Any]:
             for f in snapshot["fragments"]
         ]
     else:
-        values = [[t["entity_id"], t["locator"], assignment_content(t["raw"])] for t in snapshot["targets"]]
+        values = [
+            [t["entity_id"], t["locator"], assignment_content(t["raw"])]
+            for t in snapshot["targets"]
+        ]
     return sorted(values, key=compact)

@@ -126,7 +126,7 @@ async def main() -> None:
         60,
     )
     step("Moodle 登录与采集", r.ok and bool(feed), f"作业 {len(feed['items']) if feed else 0} 个", t0)
-    lab1 = next(i for i in feed["items"] if i["title"].startswith("实验一"))
+    lab1 = next(i for i in feed["items"] if i["url"].endswith("/mod/assign/view.php?id=1001"))
 
     # 3) WebSocket（经网关到推送节点）与 MQTT（Broker）同时订阅
     ws, got = await ws_hello(token, 0)
