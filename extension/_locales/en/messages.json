@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "Find text on the current page, preview matches and save them to Gleaner."
+  },
+  "captureTitle": {
+    "message": "Capture with Gleaner"
+  }
+}

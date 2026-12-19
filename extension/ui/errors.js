@@ -2,7 +2,7 @@ import {t} from './i18n.js';
 
 const ERRORS={query_required:'请输入想抓取的内容。',query_too_long:'条件请控制在 200 字以内。',unsupported_query:'暂支持课程名、标题关键词及人员联系方式。可写“课程：网络编程；关键词：实验”，复杂时间和语义条件暂不支持。',
   wrong_section:'这个条件与当前页面类型不符，请打开对应网页后重试。',need_login:'请先在原站自行登录，再点击提取。',unsupported:'当前网页尚未适配。',unsupported_dom:'尚未可靠识别此页面结构，未抓取内容。',
-  frame_unsupported:'当前内容位于嵌入页面中，请打开独立内容页后重试。',backend_login_required:'请展开连接设置，登录 Campus Radar。',backend_account_changed:'Campus Radar 账号已变化，请重新抓取。',backend_unavailable:'本地后端不可用，提交尚未确认。',backend_timeout:'后端响应超时，可稍后查询同一提交。',
+  frame_unsupported:'当前内容位于嵌入页面中，请打开独立内容页后重试。',backend_login_required:'请展开连接设置，登录 Gleaner。',backend_account_changed:'Gleaner 账号已变化，请重新抓取。',backend_unavailable:'本地后端不可用，提交尚未确认。',backend_timeout:'后端响应超时，可稍后查询同一提交。',
   permission_denied:'缺少当前站点权限，请点击抓取并允许访问。',render_timeout:'页面加载超时，请等待原页内容加载后重试。',page_read_failed:'无法读取原页，页面可能已经关闭。',page_not_ready:'页面内容尚未就绪。',selection_missing:'所需内容已失效，请回原页确认后重试。',
   route_mismatch:'原页地址或视图已改变，请重新打开插件并抓取。',account_mismatch:'学校账号在读取期间变化，请确认后重试。',account_unknown:'无法可靠识别学校账号，当前只能预览。',preview_only:'结果存在不完整内容或身份不足，请打开详情或缩小条件后重试。',
   attachments_only:'当前页只有作业附件名称与链接，未读取附件正文；仅供预览，不作为完整作业保存。',navigation_only:'这是当前页的课程入口／概览，仅供预览。请打开课程或输入“课程名的作业”读取完整事项。',section_preview_only:'这是当前已加载的区块预览，未确认为完整独立事项，暂不保存。',identity_unknown:'原站身份尚未确认，仅供预览。',fields_missing:'部分指定字段未找到，不推测缺失内容。',detail_required:'当前只有摘要／入口，请进入详情后重新抓取。',query_changed:'条件已修改，请重新抓取。',preview_required:'请先完成当前条件的抓取预览。',

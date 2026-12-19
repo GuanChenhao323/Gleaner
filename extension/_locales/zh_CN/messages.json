@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "在当前网页查找内容，预览匹配片段并保存到 Gleaner。"
+  },
+  "captureTitle": {
+    "message": "采集到 Gleaner"
+  }
+}

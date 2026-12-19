@@ -19,6 +19,8 @@ test('English catalog preserves placeholders and static copy round-trips without
   const before = document.body.textContent;
   setLanguage('en'); localize();
   assert.equal(document.documentElement.lang, 'en');
+  assert.equal(document.querySelector('.brand h1').textContent, 'Gleaner');
+  assert.equal(document.title, 'Gleaner · Capture panel');
   assert.equal(document.getElementById('capture').textContent, 'Extract');
   assert.equal(document.getElementById('query').placeholder, 'Enter a course, keyword or phrase');
   assert.equal(document.getElementById('connection-toggle').getAttribute('aria-label'), 'Connection settings');
@@ -38,6 +40,7 @@ test('English dynamic previews and errors preserve captured Chinese content and 
     save_allowed: true, url: 'https://moodle.must.edu.mo/mod/assign/view.php?id=1', evidence: []
   }]}};
   view.task(task);
+  assert.match(document.getElementById('preview-count').textContent, /^1 result · /);
   assert.equal(document.querySelector('.result-card h3').textContent, '提取');
   assert.match(document.getElementById('preview').textContent, /原文必须保留：网络编程实验/);
   assert.match(document.getElementById('preview').textContent, /Due date：明天/);

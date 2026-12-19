@@ -45,7 +45,7 @@ box.beforeFlush=cfg=>contexts.sync(cfg,{offline:true});
 const extraction = new PageExtractionService({ browser: chrome, repository: drafts,
   reader: domReader, config, accountKey, residents, findSubmission:recoverSubmission, enqueue: enqueueCapture, enqueueWeb: enqueueWebCapture,
   enqueueTimeline:(cfg,payload)=>enqueueCollection(cfg,payload,'/api/v1/timeline-captures') });
-// Content scripts have no reason to access Campus Radar tokens or private drafts.
+// Content scripts have no reason to access Gleaner tokens or private drafts.
 storage.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' });
 async function invoke(tabId, method, arg) {
   await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files });

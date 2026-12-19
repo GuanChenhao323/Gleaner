@@ -55,6 +55,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final me = ref.watch(sessionProvider.select((s) => s.me));
+    final greetingSeparator = l10n.localeName == 'en' ? ', ' : '，';
     final feed = ref.watch(feedProvider);
     final t = Theme.of(context);
     final cs = t.colorScheme;
@@ -105,7 +106,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${greeting(context)}，${me?.name.isNotEmpty == true ? me!.name : l10n.classmate}',
+                  '${greeting(context)}$greetingSeparator${me?.name.isNotEmpty == true ? me!.name : l10n.classmate}',
                   style: t.textTheme.headlineMedium?.copyWith(color: cs.onSurface),
                 ),
                 const SizedBox(height: 14),

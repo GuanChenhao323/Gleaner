@@ -29,7 +29,10 @@ export class PreviewView extends DomView {
     }
     if (!task.result) return;
     const r = task.result, candidates = r.candidates || [], generic = r.source === 'generic';
-    this.$('preview-count').textContent = `${candidates.length} ${generic ? t('个片段') : t('条结果')}`;
+    const countLabel = this.$('preview-count');
+    countLabel.textContent = candidates.length === 1
+      ? (generic ? t('1 个片段') : t('1 条结果'))
+      : `${candidates.length} ${generic ? t('个片段') : t('条结果')}`;
     if (task.state === 'needs_choice') {
       root.append(this.node('p', t('有多个同名课程，请确认课程范围。')));
       for (const c of r.choices || []) root.append(this.button(`${c.title}${c.context ? ' · ' + c.context : ''}`, () => onChoice(c.id)));
@@ -45,7 +48,11 @@ export class PreviewView extends DomView {
       if (count !== candidates.length) root.append(this.node('p', r.save_mode==='timeline_summary'?t('尚未核对学校账号，请在原站登录后重新提取。'):this.groups.previewGuidance(candidates).message, 'muted'));
     }
     const groups = this.groups.arrange(candidates);
-    if (!generic && groups.length === 1) this.$('preview-count').textContent = t`${candidates.length} 条 · ${groups[0].title}`;
+    if (!generic && groups.length === 1) {
+      countLabel.textContent = candidates.length === 1
+        ? t`1 条 · ${groups[0].title}`
+        : t`${candidates.length} 条 · ${groups[0].title}`;
+    }
     for (const group of groups) {
       const section = this.node('section'); section.dataset.resultGroup = group.id;
       section.setAttribute('aria-label', group.title);
@@ -65,7 +72,11 @@ export class PreviewView extends DomView {
     card.append(title);
     const type = {web_fragment:t('网页片段 · 非完整正文'), course_entry:t('课程概览 · 仅预览'), page_section:t('页面区块 · 仅预览'), assignment:t('作业'), timeline_event:c.save_allowed?t('活动摘要 · 可保存为资料'):t('活动摘要 · 仅预览'), contact_info:t('联系信息 · 仅预览')}[c.record_type];
     if (type && (c.record_type !== 'assignment' || !c.save_allowed)) card.append(this.node('p', type, 'candidate-type'));
-    const excerpt = this.node('p', '', 'excerpt'); excerpt.append(this.highlight(Array.from(c.raw.text).slice(0, 240).join(''), query)); card.append(excerpt);
+    if (c.raw.text !== c.raw.title) {
+      const excerpt = this.node('p', '', 'excerpt');
+      excerpt.append(this.highlight(Array.from(c.raw.text).slice(0, 240).join(''), query));
+      card.append(excerpt);
+    }
     if(c.record_type==='assignment' && c.raw.fields?.subtype==='assignment_link') {
       card.append(this.node('p',t('仅作业链接 · 截止时间待补充'),'muted'));
       if(onDetail && pageUrl && new URL(pageUrl).pathname!=='/mod/assign/view.php')
