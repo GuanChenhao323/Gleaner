@@ -24,7 +24,7 @@ from collections.abc import AsyncIterator, Iterable, Sequence
 from typing import Any
 
 from .migrations import run_migrations
-from .schema import SCHEMA
+from .schema import SCHEMA, postgres_ddl
 
 log = logging.getLogger(__name__)
 
@@ -190,15 +190,7 @@ class Database:
                 conn.execute("SELECT pg_advisory_lock(%s)", (_SCHEMA_LOCK,))
             try:
                 for ddl in SCHEMA:
-                    if self.kind == "postgres":
-                        ddl = (
-                            ddl.replace(
-                                "INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"
-                            )
-                            .replace("REAL", "DOUBLE PRECISION")
-                            .replace("BLOB", "BYTEA")
-                        )
-                    conn.execute(ddl)
+                    conn.execute(postgres_ddl(ddl) if self.kind == "postgres" else ddl)
                 run_migrations(conn, self.kind)
             finally:
                 if self.kind == "postgres":

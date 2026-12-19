@@ -18,6 +18,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from .schema import postgres_ddl
+
 log = logging.getLogger(__name__)
 
 Step = str | Callable[[Any, str], None]
@@ -58,10 +60,10 @@ def add_column(table: str, column: str, decl: str) -> Callable[[Any, str], None]
 
 
 def ddl(sql: str) -> Callable[[Any, str], None]:
-    """建表语句按 SQLite 写；PostgreSQL 下 REAL 换成 DOUBLE PRECISION（时间戳要双精度）。"""
+    """Apply the schema type mappings to table creation during migration."""
 
     def step(conn: Any, kind: str) -> None:
-        conn.execute(sql.replace("REAL", "DOUBLE PRECISION") if kind == "postgres" else sql)
+        conn.execute(postgres_ddl(sql) if kind == "postgres" else sql)
 
     return step
 

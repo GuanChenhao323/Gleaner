@@ -3,6 +3,16 @@
 DDL 以 SQLite 方言书写，PostgreSQL 下自动替换自增主键、REAL、BLOB。
 """
 
+
+def postgres_ddl(sql: str) -> str:
+    """Apply the same type mappings to initial tables and later migrations."""
+    return (
+        sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+        .replace("REAL", "DOUBLE PRECISION")
+        .replace("BLOB", "BYTEA")
+    )
+
+
 SCHEMA: list[str] = [
     """CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
