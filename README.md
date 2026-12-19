@@ -5,86 +5,90 @@
 <h1 align="center">Gleaner</h1>
 
 <p align="center">
-  <strong>Keep track of coursework, deadlines, and changes across campus sites.</strong>
+  <strong>Track assignments, deadlines, and changes across Moodle and the web.</strong>
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
-  <a href="#chrome-extension">Chrome extension</a> &nbsp;·&nbsp;
+  <a href="#how-it-works">Tour</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Setup</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
-  <a href="#development">Development</a>
+  <a href="#development">Develop</a>
 </p>
 
 ![Gleaner Desk with today's tasks, course names, time remaining, and a seven-day deadline chart](assets/readme/desk.png)
 
-Gleaner brings Moodle assignments and campus notices into a personal workspace. Use the Chrome extension to find the part of a page you care about. In **Desk**, see what is due this week. Open an item in **Inbox** to check the requirements, revisit the original page, or compare changes.
+Save a lab assignment from Moodle, a room change from your student portal, or a scholarship deadline from a university website. **Desk** brings them together in a daily task list and a seven-day deadline chart.
 
-## A closer look
+## How it works
 
 <p align="center">
-  <img src="assets/readme/capture.png" width="49%" alt="The Chrome extension highlights one WebSocket match on the Network Programming course page">
-  <img src="assets/readme/assignment.png" width="49%" alt="The WebSocket lab in Gleaner with a due date, submission requirements, and a PDF attachment">
+  <img src="assets/readme/capture.png" width="49%" alt="Gleaner in Chrome highlighting the WebSocket lab on a Network Programming course page">
+  <img src="assets/readme/assignment.png" width="49%" alt="The same lab in Gleaner with its due date, submission requirements, and PDF attachment">
 </p>
 
-The Chrome screenshots show the same lab in two views. The extension finds a **WebSocket** link on the course page. The assignment in the demo workspace comes from Moodle and includes the deadline and submission instructions. A link preview alone cannot supply those details.
+**In Chrome**, search a course page for `WebSocket` to find the lab. Open the assignment page to capture the deadline, instructions, and attachment links. Review the match before saving.
 
-- **Capture** a keyword, course name, or phrase. Review the matching text before saving it.
-- **Organize** items as to-dos, events, or notices. Use **Courses** to find work for a particular class.
-- **Follow changes** in **Sources**. Check the last successful read and compare saved versions when a deadline or requirement changes.
+**In Gleaner**, open the lab in **Inbox** to read the requirements or jump back to Moodle. If the instructor moves the deadline, open **Sources** to compare versions and see when Gleaner last checked the page.
+
+### Where you can use it
+
+| Source | What you can capture |
+| --- | --- |
+| **Moodle** | Course activities, assignment links, due dates, and submission requirements |
+| **Campus portals** | Announcements, timetable entries, and faculty contact information |
+| **Other websites** | Matching text, list entries, and links from pages such as scholarship listings, event calendars, and project updates |
+
+Gleaner can search visible content on **any HTTP or HTTPS page Chrome lets the extension read**, including pages you sign in to. It also recognizes the structure of Moodle, the student portal, and the faculty directory at Macau University of Science and Technology (MUST).
 
 ## Quick start
 
-The local demo uses SQLite, a simulated Moodle site, and a local mail server. You can try it without Docker, school credentials, or an AI API key.
+Use **Python 3.12+**, **Flutter 3.47.7** (Dart 3.13.5), and **Chrome 110+**. The local workspace uses SQLite and runs without Docker or an AI API key.
 
-Use **Python 3.12+**, **Flutter 3.47.7** (Dart 3.13.5), and **Chrome 110+**. Run the commands below from the repository root.
+### 1. Start your workspace
 
-### 1. Install the server
+Run these commands from the repository root.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e "server[dev]"
-```
 
-On Windows, activate the environment with `.venv\Scripts\Activate.ps1` in PowerShell.
-
-### 2. Build the web app
-
-```bash
 cd client
 flutter pub get
 flutter build web --release --no-web-resources-cdn
 cd ..
-```
 
-The gateway serves the compiled app from `client/build/web/`. Rebuild after changing the Flutter source.
-
-### 3. Start the demo
-
-```bash
 python devtools/dev_all.py --seed
 ```
 
-Wait for the demo account to be ready, then open [Gleaner](http://localhost:8080) and select the account icon in the sidebar. The first sync may take a moment.
+On Windows, use `.venv\Scripts\Activate.ps1` in PowerShell to activate the environment.
 
-| Local service | Username | Password |
-| --- | --- | --- |
-| [Gleaner workspace](http://localhost:8080) and Chrome extension | `demo@gleaner.test` | `demo12345` |
-| [Simulated Moodle](http://localhost:8090/my/) | `student` | `moodle123` |
+Open [Gleaner](http://localhost:8080) and select the account icon in the sidebar. Sign in with your Gleaner account, or use the sample workspace that `--seed` creates (`demo@gleaner.test` / `demo12345`). Keep private coursework in your own account.
 
-These accounts are for local demonstrations only. Press **Ctrl+C** to stop the services. The workspace persists in `data/dev.db`.
+### 2. Connect the Chrome extension
 
-## Chrome extension
+1. Open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
+2. Select the [extension](extension/) directory and pin **Gleaner** to the toolbar.
+3. Open the extension, set the backend address to `http://localhost:8080`, and sign in with the same Gleaner account you use in the workspace.
 
-1. Open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select the [extension](extension/) directory and pin **Gleaner**.
-2. Sign in to [simulated Moodle](http://localhost:8090/my/) and open **CS3105 Network Programming**.
-3. Open Gleaner from the Chrome toolbar. Use `http://localhost:8080` as the backend address and sign in with the **workspace** account.
-4. Enter `WebSocket`, select **Extract**, and allow access to the demo site when Chrome prompts you. Expand **Original** to inspect the match.
-5. Choose whether to **Monitor after saving**. Review the source settings and save the match.
+### 3. Capture a page you use
 
-For a quick change demo, open the [Moodle control panel](http://localhost:8090/admin), move a seeded assignment deadline forward by two days, then check the item in **Inbox** after the next sync.
+Open a Moodle assignment, a campus notice, or a website you follow. Sign in directly on the site if required.
 
-> **Browser monitoring** requires Chrome and the local backend to be running. Keep any dedicated monitoring tab open. If a site session expires, sign in on the original site and check the source status again.
+1. Open **Gleaner** in Chrome and enter a course name, keyword, or phrase.
+2. Select **Extract** and grant access to the site when Chrome prompts you. Expand **Original** to review the matching text.
+3. To track changes, enable **Monitor after saving** and choose a check interval. Save the match, then open **Sources** to review its status.
+
+> **For browser checks**, keep Chrome, the local backend, and any dedicated monitoring tab open. If your session expires, sign in again on the source website.
+
+<details>
+<summary><strong>Try a deadline change without a school account</strong></summary>
+
+Sign in to the [local Moodle practice site](http://localhost:8090/my/) with `student` and `moodle123`. Open **CS3105 Network Programming** and search for `WebSocket` with the extension.
+
+In the [local control panel](http://localhost:8090/admin), move the lab deadline two days earlier. After the next sync, open the assignment in **Inbox** and compare the old and new dates.
+
+</details>
 
 ## Architecture
 
@@ -97,9 +101,11 @@ The Chrome extension reads the current page and presents a preview. The Python b
 | [Core](server/gleaner/core/) and [storage](server/gleaner/storage/) | Item classification, deduplication, deadlines, version history, SQLite, and PostgreSQL |
 | [Collection](server/gleaner/collector/) and [monitoring](server/gleaner/monitoring/) | Source connectors, scheduled checks, and change detection |
 | [Gateway](server/gleaner/gateway/) and [network protocols](server/gleaner/net/) | HTTP routing, WebSocket connections, MQTT, mail protocols, and the internal message bus |
-| [Developer tools](devtools/) and [deployment](deploy/) | Demo services, interoperability tests, Docker Compose, Prometheus, and Grafana |
+| [Developer tools](devtools/) and [deployment](deploy/) | Local services, interoperability tests, Docker Compose, Prometheus, and Grafana |
 
 ## Development
+
+The gateway serves the web app from `client/build/web/`. Rebuild after changing the Flutter source. Press **Ctrl+C** to stop the local stack. Workspace data persists in `data/dev.db`.
 
 Run these checks in order from the repository root with the Python environment active. The server integration tests use the extension's Node.js dependencies and Playwright. CI uses Node.js 22.
 
@@ -121,7 +127,7 @@ flutter run -d chrome --dart-define=GLEANER_SERVER=http://localhost:8080
 After changing a Drift schema, run `dart run build_runner build` in `client/`. After changing the extension, reload it in `chrome://extensions` and refresh the source tab.
 
 <details>
-<summary><strong>Docker Compose and protocol demos</strong></summary>
+<summary><strong>Docker Compose and failover testing</strong></summary>
 
 Build the web app first and stop the local stack to free its ports. Copy `deploy/.env.example` to `deploy/.env` and replace the sample credentials and keys before starting the services.
 
@@ -130,7 +136,7 @@ docker compose -f deploy/docker-compose.yml --profile dev up -d --build
 python devtools/compose_demo.py
 ```
 
-The demo registers a test account, changes a deadline, checks WebSocket and MQTT delivery, and stops a push node to exercise failover. Run it only against the development stack.
+The script registers a test account, changes a deadline, checks WebSocket and MQTT delivery, and stops a push node to exercise failover. Run it only against the development stack.
 
 Open [Grafana](http://localhost:3000) or [Prometheus](http://localhost:9090) to inspect the services. See the [load test guide](devtools/loadtest/README.md) for benchmarks.
 
