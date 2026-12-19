@@ -36,7 +36,7 @@ The Chrome screenshots show the same lab in two views. The extension finds a **W
 
 The local demo uses SQLite, a simulated Moodle site, and a local mail server. You can try it without Docker, school credentials, or an AI API key.
 
-Use **Python 3.12+**, **Flutter with Dart 3.13.5 or later in the 3.x series**, and **Chrome 110+**. Run the commands below from the repository root.
+Use **Python 3.12+**, **Flutter 3.47.7** (Dart 3.13.5), and **Chrome 110+**. Run the commands below from the repository root.
 
 ### 1. Install the server
 
@@ -101,12 +101,14 @@ The Chrome extension reads the current page and presents a preview. The Python b
 
 ## Development
 
-Run each check from the repository root with the Python environment active. Extension tests also require Node.js and npm.
+Run these checks in order from the repository root with the Python environment active. The server integration tests use the extension's Node.js dependencies and Playwright. CI uses Node.js 22.
 
 ```bash
+(cd extension && npm ci && npm test)
+python -m pip install -e "server[dev,browser]"
+python -m playwright install chromium
 (cd server && python -m pytest -q)
 (cd client && flutter analyze && flutter test)
-(cd extension && npm ci && npm test)
 ```
 
 For Flutter hot reload, keep the local stack running and start a separate Chrome session.
