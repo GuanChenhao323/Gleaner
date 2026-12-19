@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../lib/core/models.dart';
-import '../lib/core/providers.dart';
-import '../lib/core/session.dart';
-import '../lib/core/store.dart';
-import '../lib/features/dashboard/dashboard_page.dart';
+import 'package:gleaner/core/models.dart';
+import 'package:gleaner/core/providers.dart';
+import 'package:gleaner/core/session.dart';
+import 'package:gleaner/core/store.dart';
+import 'package:gleaner/features/dashboard/dashboard_page.dart';
+
+import 'localized_test_app.dart';
 
 class _Feed extends FeedStore {
   @override
@@ -38,7 +40,7 @@ void main() {
         feedProvider.overrideWith(() => feed),
         sourcesProvider.overrideWith((_) async => []),
       ],
-      child: const MaterialApp(home: DashboardPage()),
+      child: const LocalizedTestApp(home: DashboardPage()),
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, '待办任务'));

@@ -4,6 +4,8 @@ import 'package:gleaner/features/sources/reading_source.dart';
 import 'package:gleaner/features/sources/reading_source_card.dart';
 import 'package:gleaner/features/sources/resident_source_group.dart';
 
+import 'localized_test_app.dart';
+
 ReadingSource fixture({
   String result = 'not_executed',
   bool online = true,
@@ -37,11 +39,12 @@ ReadingSource fixture({
   'items': <Map<String, dynamic>>[],
 });
 void main() {
-  test('expired execution is never shown as an active browser check', () {
+  testWidgets('expired execution is never shown as an active browser check', (tester) async {
+    final context = await pumpLocalizedContext(tester);
     final s = fixture(result: 'starting', execution: 'expired');
     expect(s.active, isFalse);
-    expect(s.status, contains('超时'));
-    expect(s.status, isNot(contains('检查中')));
+    expect(s.statusLabel(context), contains('超时'));
+    expect(s.statusLabel(context), isNot(contains('检查中')));
   });
   testWidgets(
     'saved document and rejected monitoring are independent visible states',
@@ -49,7 +52,8 @@ void main() {
       final s = fixture(result: 'result_rejected', paused: true);
       s.items.add({'id': 63});
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
+          locale: const Locale('en'),
           home: Scaffold(
             body: ReadingSourceCard(
               source: s,
@@ -63,23 +67,24 @@ void main() {
           ),
         ),
       );
-      expect(find.text('资料已保存'), findsOneWidget);
-      expect(find.textContaining('检查结果校验失败'), findsOneWidget);
-      expect(find.text('浏览器检查中'), findsNothing);
-      expect(find.text('启用自动监测'), findsOneWidget);
+      expect(find.text('Docs saved'), findsOneWidget);
+      expect(find.textContaining('Check result rejected'), findsOneWidget);
+      expect(find.text('Checking in browser'), findsNothing);
+      expect(find.text('Enable auto-monitor'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
-  test(
+  testWidgets(
     'save, verification, no-match and login have distinct honest states',
-    () {
-      expect(fixture().status, '待首次检查');
+    (tester) async {
+      final context = await pumpLocalizedContext(tester);
+      expect(fixture().statusLabel(context), '待首次检查');
       expect(
-        fixture(result: 'verified', verified: true).status,
+        fixture(result: 'verified', verified: true).statusLabel(context),
         contains('待检查'),
       );
-      expect(fixture(result: 'no_match').status, contains('保留旧资料'));
-      expect(fixture(result: 'need_login').status, contains('重新登录'));
+      expect(fixture(result: 'no_match').statusLabel(context), contains('保留旧资料'));
+      expect(fixture(result: 'need_login').statusLabel(context), contains('重新登录'));
       expect(fixture(verified: true, paused: true).periodic, isFalse);
     },
   );
@@ -89,7 +94,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(320, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
+          locale: const Locale('en'),
           home: Scaffold(
             body: SingleChildScrollView(
               child: ReadingSourceCard(
@@ -106,8 +112,8 @@ void main() {
         ),
       );
       expect(find.text('网络编程的作业'), findsOneWidget);
-      expect(find.text('启用自动监测'), findsOneWidget);
-      expect(find.text('立即检查'), findsNothing);
+      expect(find.text('Enable auto-monitor'), findsOneWidget);
+      expect(find.text('Check now'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -122,7 +128,8 @@ void main() {
       }
       int settings = 0;
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
+          locale: const Locale('en'),
           home: Scaffold(
             body: SingleChildScrollView(
               child: ResidentSourceGroup(
@@ -136,9 +143,9 @@ void main() {
           ),
         ),
       );
-      expect(find.textContaining('2 条规则'), findsOneWidget);
-      expect(find.text('立即检查全部规则'), findsNothing);
-      await tester.tap(find.text('启动／重新绑定'));
+      expect(find.textContaining('2 rules · every 30 min'), findsOneWidget);
+      expect(find.text('Check all rules now'), findsNothing);
+      await tester.tap(find.text('Start / rebind'));
       expect(settings, 1);
       expect(tester.takeException(), isNull);
     },
@@ -149,7 +156,8 @@ void main() {
       final s = fixture(result: 'unchanged', verified: true, mode: 'manual');
       s.recipe['resident'] = {'page_id': 'same-page'};
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
+          locale: const Locale('en'),
           home: Scaffold(
             body: SingleChildScrollView(
               child: ResidentSourceGroup(
@@ -163,9 +171,9 @@ void main() {
           ),
         ),
       );
-      expect(find.text('定期监测中'), findsNothing);
-      expect(find.text('仅手动检查'), findsOneWidget);
-      expect(find.text('暂停定期'), findsNothing);
+      expect(find.text('Periodic monitoring on'), findsNothing);
+      expect(find.text('Manual check only'), findsOneWidget);
+      expect(find.text('Pause periodic'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -173,7 +181,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
+      LocalizedTestApp(
+        locale: const Locale('en'),
         home: Scaffold(
           body: ReadingSourceCard(
             source: fixture(verified: true, paused: true, result: 'unchanged'),
@@ -187,8 +196,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('立即检查'), findsOneWidget);
-    expect(find.text('恢复定期'), findsOneWidget);
+    expect(find.text('Check now'), findsOneWidget);
+    expect(find.text('Resume periodic'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

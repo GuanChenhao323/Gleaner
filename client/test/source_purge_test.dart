@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gleaner/core/api.dart';
 import 'package:gleaner/features/sources/source_purge.dart';
 
+import 'localized_test_app.dart';
+
 SourcePurgePlan plan() => SourcePurgePlan.fromJson({
   'token': 'a' * 64,
   'plan': {
@@ -28,7 +30,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
             body: SourcePurgeDialog(plan: plan(), title: 'Timeline'),
           ),
@@ -37,14 +39,14 @@ void main() {
       expect(find.textContaining('1 份关联资料'), findsOneWidget);
       expect(find.textContaining('不可恢复'), findsOneWidget);
       final before = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, '确认彻底删除'),
+        find.widgetWithText(FilledButton, '彻底删除'),
       );
       expect(before.onPressed, isNull);
       await tester.tap(find.byType(CheckboxListTile));
       await tester.pump();
       expect(
         tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, '确认彻底删除'))
+            .widget<FilledButton>(find.widgetWithText(FilledButton, '彻底删除'))
             .onPressed,
         isNotNull,
       );

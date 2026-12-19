@@ -54,10 +54,12 @@ class _ItemLabelEditorState extends ConsumerState<ItemLabelEditor> {
   Future<void> _create() async {
     setState(() => busy = true);
     final label = await createInboxLabel(context, ref);
-    if (mounted) setState(() {
-      busy = false;
-      if (label != null) selected.add(label.id);
-    });
+    if (mounted) {
+      setState(() {
+        busy = false;
+        if (label != null) selected.add(label.id);
+      });
+    }
   }
 
   @override

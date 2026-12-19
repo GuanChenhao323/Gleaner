@@ -2,26 +2,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gleaner/core/format.dart';
 import 'package:gleaner/core/models.dart';
 
+import 'localized_test_app.dart';
+
 void main() {
   group('relative time', () {
     final now = DateTime(2026, 10, 22, 12, 0);
-    test('just now and minutes', () {
-      expect(relative(now.subtract(const Duration(seconds: 50)), now: now), '刚刚');
-      expect(relative(now.subtract(const Duration(minutes: 10)), now: now), '10 分钟前');
-      expect(relative(now.subtract(const Duration(hours: 3)), now: now), '3 小时前');
-      expect(relative(DateTime(2026, 10, 21, 14, 0), now: now), '昨天 14:00');
-      expect(relative(null, now: now), '从未');
+    testWidgets('just now and minutes', (tester) async {
+      final context = await pumpLocalizedContext(tester);
+      expect(relative(now.subtract(const Duration(seconds: 50)), context, now: now), '刚刚');
+      expect(relative(now.subtract(const Duration(minutes: 10)), context, now: now), '10 分钟前');
+      expect(relative(now.subtract(const Duration(hours: 3)), context, now: now), '3 小时前');
+      expect(relative(DateTime(2026, 10, 21, 14, 0), context, now: now), '昨天 14:00');
+      expect(relative(null, context, now: now), '从未');
     });
   });
 
   group('countdown', () {
     final now = DateTime(2026, 10, 22, 12, 0);
-    test('future and past', () {
-      expect(countdown(now.add(const Duration(minutes: 30)), now: now), '还剩 30 分钟');
-      expect(countdown(now.add(const Duration(hours: 5)), now: now), '还剩 5 小时');
-      expect(countdown(now.add(const Duration(days: 1, hours: 18)), now: now), '还剩 1 天 18 小时');
-      expect(countdown(now.add(const Duration(days: 9)), now: now), '还剩 9 天');
-      expect(countdown(now.subtract(const Duration(days: 2)), now: now), '已截止 2 天');
+    testWidgets('future and past', (tester) async {
+      final context = await pumpLocalizedContext(tester);
+      expect(countdown(now.add(const Duration(minutes: 30)), context, now: now), '还剩 30 分钟');
+      expect(countdown(now.add(const Duration(hours: 5)), context, now: now), '还剩 5 小时');
+      expect(countdown(now.add(const Duration(days: 1, hours: 18)), context, now: now), '还剩 1 天 18 小时');
+      expect(countdown(now.add(const Duration(days: 9)), context, now: now), '还剩 9 天');
+      expect(countdown(now.subtract(const Duration(days: 2)), context, now: now), '已截止 2 天');
     });
   });
 

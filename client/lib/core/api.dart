@@ -72,7 +72,7 @@ class Api {
         'cursor': ?cursor,
         'kind': ?kind,
         'filter': ?filter,
-        if (labelId != null) 'label_id': labelId,
+        'label_id': ?labelId,
         if (q != null && q.isNotEmpty) 'q': q,
         'limit': limit,
       });
@@ -281,8 +281,8 @@ class Api {
 
   Future<UserLabel> updateLabel(int id, {String? name, String? color}) async {
     final body = <String, dynamic>{
-      if (name != null) 'name': name,
-      if (color != null) 'color': color,
+      'name': ?name,
+      'color': ?color,
     };
     return UserLabel.fromJson(await _map('PUT', '/api/labels/$id', data: body));
   }

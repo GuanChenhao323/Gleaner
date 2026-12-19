@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/core/api.dart';
-import '../lib/core/models.dart';
-import '../lib/core/session.dart';
-import '../lib/core/store.dart';
-import '../lib/features/inbox/label_editor.dart';
+import 'package:gleaner/core/api.dart';
+import 'package:gleaner/core/models.dart';
+import 'package:gleaner/core/session.dart';
+import 'package:gleaner/core/store.dart';
+import 'package:gleaner/features/inbox/label_editor.dart';
+
+import 'localized_test_app.dart';
 
 class _LabelApi extends Fake implements Api {
   final firstLoad = Completer<List<UserLabel>>();
@@ -39,7 +41,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       retry: (_, _) => null,
       overrides: [apiProvider.overrideWithValue(api), feedProvider.overrideWith(() => feed)],
-      child: MaterialApp(home: Scaffold(body: Builder(builder: (context) => TextButton(
+      child: LocalizedTestApp(home: Scaffold(body: Builder(builder: (context) => TextButton(
         onPressed: () => showModalBottomSheet<void>(
           context: context,
           builder: (_) => ItemLabelEditor(item: Item.fromJson({'id': 42})),

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gleaner/features/inbox/web_capture_details.dart';
 
+import 'localized_test_app.dart';
+
 void main() {
   testWidgets(
     'Timeline reference retains summary label, original time and detail link',
     (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        const LocalizedTestApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: WebCaptureDetails({
@@ -46,7 +48,7 @@ void main() {
     'generic reference shows fragment boundaries and unverified source label',
     (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        const LocalizedTestApp(
           home: Scaffold(
             body: WebCaptureDetails({
               'query': '会议',
